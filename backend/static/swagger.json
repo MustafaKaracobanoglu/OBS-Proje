@@ -1,0 +1,1182 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Üniversite Bilgi Sistemi API",
+    "description": "Öğrenci, Akademisyen ve Yönetici işlemleri için REST API dokümantasyonu.",
+    "version": "1.0.0"
+  },
+  "basePath": "/api",
+  "schemes": [
+    "http",
+    "https"
+  ],
+  "securityDefinitions": {
+    "Bearer": {
+      "type": "apiKey",
+      "name": "Authorization",
+      "in": "header",
+      "description": "JWT Authorization header using the Bearer scheme. Example: \"Bearer {token}\""
+    }
+  },
+  "paths": {
+    "/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sisteme giriş yap ve Token al",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "description": "Kullanıcı giriş bilgileri",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "email",
+                "password"
+              ],
+              "properties": {
+                "email": {
+                  "type": "string",
+                  "example": "admin@uni.edu.tr"
+                },
+                "password": {
+                  "type": "string",
+                  "example": "123456"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Giriş Başarılı",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "token": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Hatalı kimlik bilgileri"
+          }
+        }
+      }
+    },
+    "/alerts": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Sistem duyurularını listele",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Duyuru listesi",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Alert"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Yeni sistem duyurusu ekle (Admin)",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AlertInput"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Duyuru oluşturuldu"
+          },
+          "403": {
+            "description": "Yetkisiz işlem"
+          }
+        }
+      }
+    },
+    "/alerts/{id}": {
+      "put": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Sistem duyurusunu güncelle (Admin)",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AlertInput"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Güncellendi"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Sistem duyurusunu sil (Admin)",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Silindi"
+          }
+        }
+      }
+    },
+    "/announcements": {
+      "get": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Genel duyuruları listele (Sayfalamalı)",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "type": "integer",
+            "default": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "type": "integer",
+            "default": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Duyuru listesi ve metadata",
+            "schema": {
+              "$ref": "#/definitions/AnnouncementList"
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Dosya ekli duyuru oluştur (Admin, Professor)",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "consumes": [
+          "multipart/form-data"
+        ],
+        "parameters": [
+          {
+            "name": "title",
+            "in": "formData",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "content",
+            "in": "formData",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "course_id",
+            "in": "formData",
+            "type": "string",
+            "description": "Opsiyonel ders ID (yoksa 'null' gönderin)"
+          },
+          {
+            "name": "file",
+            "in": "formData",
+            "type": "file",
+            "description": "Yüklenecek dosya"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Duyuru oluşturuldu"
+          }
+        }
+      }
+    },
+    "/announcements/{ann_id}": {
+      "delete": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Duyuru sil",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ann_id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Silindi"
+          },
+          "403": {
+            "description": "Yetkisiz (Sadece sahibi veya Admin silebilir)"
+          }
+        }
+      }
+    },"/courses": {
+      "get": {
+        "tags": [ "Courses" ],
+        "summary": "Tüm dersleri listele (Public)",
+        "parameters": [
+          { "name": "page", "in": "query", "type": "integer" },
+          { "name": "limit", "in": "query", "type": "integer" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ders listesi",
+            "schema": { "$ref": "#/definitions/CourseList" }
+          }
+        }
+      },
+      "post": {
+        "tags": [ "Courses" ],
+        "summary": "Yeni ders oluştur (Admin, Professor)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/CourseInput" }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Ders oluşturuldu" }
+        }
+      }
+    },
+    "/courses/teaching": {
+      "get": {
+        "tags": [ "Courses" ],
+        "summary": "Hocanın verdiği dersleri getir",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Ders listesi",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "courses": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/SimpleCourse" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/courses/{course_id}": {
+      "put": {
+        "tags": [ "Courses" ],
+        "summary": "Dersi güncelle (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "course_id", "in": "path", "required": true, "type": "integer" },
+          { "in": "body", "name": "body", "required": true, "schema": { "$ref": "#/definitions/CourseInput" } }
+        ],
+        "responses": { "200": { "description": "Güncellendi" } }
+      },
+      "delete": {
+        "tags": [ "Courses" ],
+        "summary": "Dersi sil (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "course_id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": { "200": { "description": "Silindi" } }
+      }
+    },
+    "/courses/{course_id}/students": {
+      "get": {
+        "tags": [ "Courses" ],
+        "summary": "Derse kayıtlı öğrencileri ve notlarını getir",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "course_id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Öğrenci ve not listesi",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "students": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/StudentWithGrades" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/departments": {
+      "get": {
+        "tags": [ "Departments" ],
+        "summary": "Tüm bölümleri listele",
+        "responses": {
+          "200": {
+            "description": "Bölüm listesi",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "departments": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/Department" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [ "Departments" ],
+        "summary": "Yeni bölüm oluştur (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": { "department_name": { "type": "string" } }
+            }
+          }
+        ],
+        "responses": { "201": { "description": "Oluşturuldu" } }
+      }
+    },
+    "/departments/{department_id}": {
+      "delete": {
+        "tags": [ "Departments" ],
+        "summary": "Bölüm sil (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "department_id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": { "200": { "description": "Silindi" } }
+      }
+    },
+    "/exams": {
+      "get": {
+        "tags": [ "Exams" ],
+        "summary": "Sınav takvimini getir (Öğrenci için filtrelenmiş, Hoca/Admin için hepsi)",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Sınav listesi",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "exams": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/Exam" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [ "Exams" ],
+        "summary": "Sınav takvimine ekleme yap",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/ExamInput" }
+          }
+        ],
+        "responses": { "201": { "description": "Eklendi" } }
+      }
+    },
+    "/exams/{exam_id}": {
+      "put": {
+        "tags": [ "Exams" ],
+        "summary": "Sınav bilgisini güncelle",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "exam_id", "in": "path", "required": true, "type": "integer" },
+          { "in": "body", "name": "body", "required": true, "schema": { "$ref": "#/definitions/ExamInput" } }
+        ],
+        "responses": { "200": { "description": "Güncellendi" } }
+      },
+      "delete": {
+        "tags": [ "Exams" ],
+        "summary": "Sınavı takvimden kaldır (Soft Delete)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "exam_id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": { "200": { "description": "Kaldırıldı" } }
+      }
+    },
+    "/exam_results": {
+      "post": {
+        "tags": [ "Exams" ],
+        "summary": "Öğrenci notu gir/güncelle",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/ExamResultInput" }
+          }
+        ],
+        "responses": { "201": { "description": "Not kaydedildi" } }
+      }
+    },
+    "/exam_results/my-grades": {
+      "get": {
+        "tags": [ "Exams" ],
+        "summary": "Öğrenci transkriptini görüntüle",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Notlar ve ortalamalar",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "my_grades": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/TranscriptItem" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/followers/professors": {
+      "get": {
+        "tags": [ "Followers" ],
+        "summary": "Takip edilebilir hocaları listele (Status ile)",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Hoca listesi",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "professors": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/ProfessorFollowItem" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/followers/toggle/{professor_id}": {
+      "post": {
+        "tags": [ "Followers" ],
+        "summary": "Hocayı Takip Et / Bırak",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "professor_id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": {
+          "200": {
+            "description": "İşlem başarılı",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": { "type": "string" },
+                "action": { "type": "string", "enum": ["followed", "unfollowed"] }
+              }
+            }
+          }
+        }
+      }
+    },"/notifications": {
+      "get": {
+        "tags": [ "Notifications" ],
+        "summary": "Bildirimlerimi getir",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Bildirim listesi",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "notifications": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/Notification" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/read-all": {
+      "post": {
+        "tags": [ "Notifications" ],
+        "summary": "Tüm bildirimleri okundu işaretle",
+        "security": [ { "Bearer": [] } ],
+        "responses": { "200": { "description": "İşlem başarılı" } }
+      }
+    },
+    "/notifications/{id}/read": {
+      "put": {
+        "tags": [ "Notifications" ],
+        "summary": "Tek bir bildirimi okundu işaretle",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": { "200": { "description": "Okundu" } }
+      }
+    },
+    "/admin/professors": {
+      "get": {
+        "tags": [ "Professors" ],
+        "summary": "Tüm hocaları listele (Admin Paneli - Detaylı)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "page", "in": "query", "type": "integer" },
+          { "name": "limit", "in": "query", "type": "integer" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hoca listesi",
+            "schema": { "$ref": "#/definitions/ProfessorListAdmin" }
+          }
+        }
+      },
+      "post": {
+        "tags": [ "Professors" ],
+        "summary": "Yeni akademisyen oluştur (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/ProfessorInput" }
+          }
+        ],
+        "responses": { "201": { "description": "Oluşturuldu" } }
+      }
+    },
+    "/admin/professors/{prof_id}": {
+      "put": {
+        "tags": [ "Professors" ],
+        "summary": "Hoca bilgilerini güncelle (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "prof_id", "in": "path", "required": true, "type": "integer" },
+          { "in": "body", "name": "body", "required": true, "schema": { "$ref": "#/definitions/ProfessorInput" } }
+        ],
+        "responses": { "200": { "description": "Güncellendi" } }
+      },
+      "delete": {
+        "tags": [ "Professors" ],
+        "summary": "Hocayı sil (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "prof_id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": { "200": { "description": "Silindi" } }
+      }
+    },
+    "/professors": {
+      "get": {
+        "tags": [ "Professors" ],
+        "summary": "Hocaları listele (Public/Student View)",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Liste",
+            "schema": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/ProfessorPublic" }
+            }
+          }
+        }
+      }
+    },
+    "/professors/{id}": {
+      "get": {
+        "tags": [ "Professors" ],
+        "summary": "Hoca profil detayı",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detaylar",
+            "schema": { "$ref": "#/definitions/ProfessorDetail" }
+          }
+        }
+      }
+    },
+    "/profile": {
+      "get": {
+        "tags": [ "Profile" ],
+        "summary": "Kendi profilimi getir",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Kullanıcı profili",
+            "schema": { "$ref": "#/definitions/UserProfile" }
+          }
+        }
+      }
+    },
+    "/profile/change-password": {
+      "post": {
+        "tags": [ "Profile" ],
+        "summary": "Şifre değiştir",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "old_password": { "type": "string" },
+                "new_password": { "type": "string", "minLength": 8, "description": "En az 8 karakter olmalı" }
+              }
+            }
+          }
+        ],
+        "responses": { "200": { "description": "Şifre değiştirildi" } }
+      }
+    },
+    "/registrations/period": {
+      "get": {
+        "tags": [ "Registrations" ],
+        "summary": "Ders kayıt dönemi açık mı?",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Durum",
+            "schema": { "type": "object", "properties": { "is_active": { "type": "boolean" } } }
+          }
+        }
+      },
+      "post": {
+        "tags": [ "Registrations" ],
+        "summary": "Dönemi Aç/Kapat (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "schema": { "type": "object", "properties": { "status": { "type": "boolean" } } }
+          }
+        ],
+        "responses": { "200": { "description": "Güncellendi" } }
+      }
+    },
+    "/registrations/my-courses": {
+      "get": {
+        "tags": [ "Registrations" ],
+        "summary": "Seçtiğim dersler (Öğrenci)",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Ders listesi",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "my_courses": { "type": "array", "items": { "$ref": "#/definitions/RegistrationItem" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/registrations/enroll": {
+      "post": {
+        "tags": [ "Registrations" ],
+        "summary": "Ders seç (Öğrenci)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": { "type": "object", "properties": { "course_id": { "type": "integer" } } }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Ders eklendi" },
+          "400": { "description": "Kota dolu veya hata" },
+          "409": { "description": "Ders zaten ekli" }
+        }
+      }
+    },
+    "/registrations/drop/{course_id}": {
+      "delete": {
+        "tags": [ "Registrations" ],
+        "summary": "Dersi bırak (Öğrenci)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "course_id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": { "200": { "description": "Bırakıldı" } }
+      }
+    },
+    "/registrations": {
+      "get": {
+        "tags": [ "Registrations" ],
+        "summary": "Tüm kayıtları listele (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "responses": { "200": { "description": "Kayıtlar listesi" } }
+      },
+      "post": {
+        "tags": [ "Registrations" ],
+        "summary": "Öğrenciyi derse zorla kaydet (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "student_id": { "type": "integer" },
+                "course_id": { "type": "integer" }
+              }
+            }
+          }
+        ],
+        "responses": { "201": { "description": "Kaydedildi" } }
+      }
+    },
+    "/registrations/student/{student_id}": {
+      "get": {
+        "tags": [ "Registrations" ],
+        "summary": "Bir öğrencinin derslerini gör (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [ { "name": "student_id", "in": "path", "required": true, "type": "integer" } ],
+        "responses": { "200": { "description": "Dersler listesi" } }
+      }
+    },
+    "/registrations/student/{student_id}/drop/{course_id}": {
+      "delete": {
+        "tags": [ "Registrations" ],
+        "summary": "Öğrencinin dersini sil (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "student_id", "in": "path", "required": true, "type": "integer" },
+          { "name": "course_id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": { "200": { "description": "Silindi" } }
+      }
+    },"/students": {
+      "get": {
+        "tags": [ "Students" ],
+        "summary": "Öğrencileri listele (Filtre/Sayfalama)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "page", "in": "query", "type": "integer" },
+          { "name": "limit", "in": "query", "type": "integer" },
+          { "name": "department_id", "in": "query", "type": "integer" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Öğrenci listesi",
+            "schema": { "$ref": "#/definitions/StudentList" }
+          }
+        }
+      },
+      "post": {
+        "tags": [ "Students" ],
+        "summary": "Yeni öğrenci hesabı oluştur (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/StudentInput" }
+          }
+        ],
+        "responses": { "201": { "description": "Oluşturuldu" } }
+      }
+    },
+    "/students/{student_id}": {
+      "put": {
+        "tags": [ "Students" ],
+        "summary": "Öğrenci güncelle (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "student_id", "in": "path", "required": true, "type": "integer" },
+          { "in": "body", "name": "body", "schema": { "$ref": "#/definitions/StudentInput" } }
+        ],
+        "responses": { "200": { "description": "Güncellendi" } }
+      },
+      "delete": {
+        "tags": [ "Students" ],
+        "summary": "Öğrenciyi ve verilerini sil (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "student_id", "in": "path", "required": true, "type": "integer" }
+        ],
+        "responses": { "200": { "description": "Silindi" } }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": [ "Users" ],
+        "summary": "Tüm kullanıcı hesaplarını getir (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "responses": {
+          "200": {
+            "description": "Kullanıcı listesi",
+            "schema": { "$ref": "#/definitions/UserList" }
+          }
+        }
+      },
+      "post": {
+        "tags": [ "Users" ],
+        "summary": "Yeni kullanıcı hesabı oluştur (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/UserInput" }
+          }
+        ],
+        "responses": { "201": { "description": "Oluşturuldu" } }
+      }
+    },
+    "/users/{user_id}": {
+      "get": {
+        "tags": [ "Users" ],
+        "summary": "Kullanıcı detayı",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [ { "name": "user_id", "in": "path", "required": true, "type": "integer" } ],
+        "responses": { "200": { "description": "Detay", "schema": { "$ref": "#/definitions/UserDetail" } } }
+      },
+      "put": {
+        "tags": [ "Users" ],
+        "summary": "Kullanıcı güncelle",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [
+          { "name": "user_id", "in": "path", "required": true, "type": "integer" },
+          { "in": "body", "name": "body", "schema": { "$ref": "#/definitions/UserInput" } }
+        ],
+        "responses": { "200": { "description": "Güncellendi" } }
+      },
+      "delete": {
+        "tags": [ "Users" ],
+        "summary": "Kullanıcı sil (Admin)",
+        "security": [ { "Bearer": [] } ],
+        "parameters": [ { "name": "user_id", "in": "path", "required": true, "type": "integer" } ],
+        "responses": { "200": { "description": "Silindi" } }
+      }
+    }
+  },
+  "definitions": {
+    "Alert": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "severity": { "type": "string" },
+        "date": { "type": "string" }
+      }
+    },
+    "AlertInput": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "severity": { "type": "string", "enum": ["info", "warning", "danger"] }
+      }
+    },
+    "AnnouncementList": {
+      "type": "object",
+      "properties": {
+        "announcements": { "type": "array", "items": { "type": "object" } },
+        "total": { "type": "integer" },
+        "pages": { "type": "integer" },
+        "current_page": { "type": "integer" }
+      }
+    },
+    "CourseList": {
+      "type": "object",
+      "properties": {
+        "courses": { "type": "array", "items": { "type": "object" } },
+        "total": { "type": "integer" },
+        "pages": { "type": "integer" }
+      }
+    },
+    "CourseInput": {
+      "type": "object",
+      "properties": {
+        "course_code": { "type": "string" },
+        "course_name": { "type": "string" },
+        "credits": { "type": "integer" },
+        "quota": { "type": "integer" },
+        "department_id": { "type": "integer" },
+        "professor_id": { "type": "integer" }
+      }
+    },
+    "SimpleCourse": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "course_code": { "type": "string" },
+        "course_name": { "type": "string" }
+      }
+    },
+    "StudentWithGrades": {
+      "type": "object",
+      "properties": {
+        "student_id": { "type": "integer" },
+        "name": { "type": "string" },
+        "grades": { "type": "object" }
+      }
+    },
+    "Department": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "department_name": { "type": "string" }
+      }
+    },
+    "Exam": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "course_name": { "type": "string" },
+        "exam_date": { "type": "string" },
+        "classroom": { "type": "string" }
+      }
+    },
+    "ExamInput": {
+      "type": "object",
+      "properties": {
+        "exam_type": { "type": "string" },
+        "exam_date": { "type": "string", "example": "2025-05-12T14:30" },
+        "course_id": { "type": "integer" },
+        "classroom": { "type": "string" }
+      }
+    },
+    "ExamResultInput": {
+      "type": "object",
+      "properties": {
+        "student_id": { "type": "integer" },
+        "course_id": { "type": "integer" },
+        "exam_type": { "type": "string" },
+        "grade": { "type": "integer" }
+      }
+    },
+    "TranscriptItem": {
+      "type": "object",
+      "properties": {
+        "course_code": { "type": "string" },
+        "grades": { "type": "object" },
+        "letter": { "type": "string" }
+      }
+    },
+    "ProfessorFollowItem": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "first_name": { "type": "string" },
+        "last_name": { "type": "string" },
+        "is_following": { "type": "boolean" }
+      }
+    },
+    "Notification": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "message": { "type": "string" },
+        "link": { "type": "string" },
+        "is_read": { "type": "boolean" }
+      }
+    },
+    "ProfessorListAdmin": {
+      "type": "object",
+      "properties": {
+        "professors": { "type": "array", "items": { "type": "object" } },
+        "total": { "type": "integer" },
+        "pages": { "type": "integer" }
+      }
+    },
+    "ProfessorInput": {
+      "type": "object",
+      "properties": {
+        "first_name": { "type": "string" },
+        "last_name": { "type": "string" },
+        "title": { "type": "string" },
+        "email": { "type": "string" },
+        "department_id": { "type": "integer" },
+        "password": { "type": "string" }
+      }
+    },
+    "ProfessorPublic": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "first_name": { "type": "string" },
+        "last_name": { "type": "string" },
+        "department_id": { "type": "integer" },
+        "is_following": { "type": "boolean" }
+      }
+    },
+    "ProfessorDetail": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "title": { "type": "string" },
+        "first_name": { "type": "string" },
+        "last_name": { "type": "string" },
+        "email": { "type": "string" },
+        "office_number": { "type": "string" },
+        "department_name": { "type": "string" }
+      }
+    },
+    "UserProfile": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "username": { "type": "string" },
+        "role": { "type": "string" },
+        "details": { "type": "object" }
+      }
+    },
+    "RegistrationItem": {
+      "type": "object",
+      "properties": {
+        "registration_id": { "type": "integer" },
+        "course_name": { "type": "string" },
+        "credits": { "type": "integer" }
+      }
+    },
+    "StudentList": {
+      "type": "object",
+      "properties": {
+        "students": { "type": "array", "items": { "type": "object" } },
+        "total": { "type": "integer" },
+        "pages": { "type": "integer" }
+      }
+    },
+    "StudentInput": {
+      "type": "object",
+      "properties": {
+        "first_name": { "type": "string" },
+        "last_name": { "type": "string" },
+        "student_id": { "type": "string" },
+        "department_id": { "type": "integer" },
+        "email": { "type": "string" },
+        "password": { "type": "string" }
+      }
+    },
+    "UserList": {
+      "type": "object",
+      "properties": {
+        "users": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "UserInput": {
+      "type": "object",
+      "properties": {
+        "username": { "type": "string" },
+        "email": { "type": "string" },
+        "password": { "type": "string" },
+        "role_id": { "type": "integer" }
+      }
+    },
+    "UserDetail": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "username": { "type": "string" },
+        "email": { "type": "string" },
+        "role_name": { "type": "string" }
+      }
+    }
+  }
+}
